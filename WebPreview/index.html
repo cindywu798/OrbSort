@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OrbSort — Murano Glass Ball Sort Puzzle</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { margin: 0; padding: 0; min-height: 100%; overflow-x: hidden; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, sans-serif; }
+
+    .studio-sunlit {
+      --bg-top: #f9f5ef; --bg-bot: #ece4d8; --glow: rgba(255,244,218,0.8);
+      --card: rgba(255,255,255,0.80); --card-border: rgba(196,182,162,0.48);
+      --ink: #292421; --muted: #6e645b; --accent: #2b70c7; --gold: #d6941f;
+      --glass-fill: rgba(255,255,255,0.48); --glass-stroke: rgba(138,128,118,0.48);
+      --glass-rim: rgba(255,255,255,0.74); --glass-spec: rgba(255,255,255,0.78);
+      --dock: rgba(255,255,255,0.88); --shadow: rgba(64,50,36,0.16);
+    }
+    .studio-botanical {
+      --bg-top: #eef4ef; --bg-bot: #d7e4da; --glow: rgba(242,253,236,0.75);
+      --card: rgba(255,255,255,0.78); --card-border: rgba(132,164,140,0.42);
+      --ink: #1f3329; --muted: #557463; --accent: #238f6b; --gold: #cc852e;
+      --glass-fill: rgba(255,255,255,0.45); --glass-stroke: rgba(90,128,108,0.46);
+      --glass-rim: rgba(255,255,255,0.68); --glass-spec: rgba(255,255,255,0.76);
+      --dock: rgba(255,255,255,0.86); --shadow: rgba(26,56,41,0.16);
+    }
+    .studio-twilight {
+      --bg-top: #1a2140; --bg-bot: #0f1229; --glow: rgba(62,82,158,0.42);
+      --card: rgba(38,48,87,0.78); --card-border: rgba(158,189,245,0.26);
+      --ink: #f5f7ff; --muted: #aebce0; --accent: #6bb2ff; --gold: #fac752;
+      --glass-fill: rgba(194,219,255,0.09); --glass-stroke: rgba(199,224,255,0.46);
+      --glass-rim: rgba(217,235,255,0.20); --glass-spec: rgba(255,255,255,0.34);
+      --dock: rgba(31,38,71,0.92); --shadow: rgba(0,0,0,0.46);
+    }
+    .studio-apothecary {
+      --bg-top: #291f1a; --bg-bot: #17120f; --glow: rgba(140,92,41,0.35);
+      --card: rgba(56,43,36,0.82); --card-border: rgba(224,173,87,0.30);
+      --ink: #faf2e3; --muted: #c2ad94; --accent: #f0ad42; --gold: #fac44d;
+      --glass-fill: rgba(255,230,194,0.08); --glass-stroke: rgba(235,194,128,0.44);
+      --glass-rim: rgba(245,209,148,0.18); --glass-spec: rgba(255,242,214,0.32);
+      --dock: rgba(43,33,26,0.92); --shadow: rgba(0,0,0,0.52);
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse 75% 42% at 50% 22%, var(--glow), transparent 72%),
+        linear-gradient(155deg, var(--bg-top), var(--bg-bot));
+      color: var(--ink);
+      transition: background 0.35s ease, color 0.25s ease;
+    }
+
+    .card-surface {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Murano Glass Tube */
+    .vial-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.16s ease;
+    }
+    .vial-wrap:active { transform: scale(0.97); }
+
+    .vial-glass {
+      position: relative;
+      background: var(--glass-fill);
+      border-left: 2px solid var(--glass-stroke);
+      border-right: 2px solid var(--glass-stroke);
+      border-bottom: 2.2px solid var(--glass-stroke);
+      border-radius: 3px 3px 999px 999px;
+      box-shadow: 0 10px 16px -8px var(--shadow), inset 0 -6px 12px rgba(255,255,255,0.10);
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .vial-glass.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent), 0 12px 18px -6px var(--shadow);
+    }
+    .vial-glass.valid-target {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 32%, transparent);
+    }
+    .vial-glass.hint-glow {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 45%, transparent);
+    }
+    .vial-glass.complete {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--gold) 36%, transparent), 0 10px 16px -8px var(--shadow);
+    }
+    .vial-lip {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      right: -5px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--glass-rim);
+      border: 1.8px solid var(--glass-stroke);
+      transition: border-color 0.22s ease, background 0.22s ease;
+      pointer-events: none;
+    }
+    .vial-glass.selected .vial-lip, .vial-glass.valid-target .vial-lip { border-color: var(--accent); }
+    .vial-glass.complete .vial-lip, .vial-glass.hint-glow .vial-lip { border-color: var(--gold); }
+    .vial-glass.complete .vial-lip { background: color-mix(in srgb, var(--gold) 32%, var(--glass-rim)); }
+
+    .vial-cork {
+      position: absolute;
+      top: -11px;
+      left: 18%;
+      right: 18%;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #fce080, var(--gold));
+      border: 1px solid rgba(255,255,255,0.58);
+      box-shadow: 0 2px 6px rgba(214,148,31,0.4);
+      pointer-events: none;
+      animation: corkDrop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes corkDrop {
+      from { transform: translateY(-10px) scale(0.8); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .vial-spec {
+      position: absolute;
+      left: 12%;
+      top: 10px;
+      bottom: 24px;
+      width: 11%;
+      min-width: 3px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--glass-spec), rgba(255,255,255,0.04));
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: bottom 0.24s cubic-bezier(0.22, 1.15, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.14s ease;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .orb::after {
+      content: "";
+      position: absolute;
+      top: 13%;
+      left: 17%;
+      width: 35%;
+      height: 22%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.74);
+      transform: rotate(-30deg);
+      filter: blur(0.6px);
+      pointer-events: none;
+    }
+    .orb.mystery {
+      background: radial-gradient(circle at 34% 28%, #d9e0eb, #8e98ab 55%, #555e70 100%) !important;
+      box-shadow: inset 0 -3px 6px rgba(0,0,0,0.28), 0 3px 6px rgba(0,0,0,0.22);
+      border: 1px solid rgba(255,255,255,0.42);
+    }
+    .orb-symbol {
+      position: relative;
+      z-index: 2;
+      font-weight: 800;
+      line-height: 1;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake { animation: shakeX 0.3s ease; }
+
+    @keyframes popRing {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    .seal-ring {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid var(--gold);
+      pointer-events: none;
+      animation: popRing 0.72s ease-out forwards;
+      z-index: 12;
+    }
+
+    @keyframes heroBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    .hero-bob { animation: heroBob 2.2s ease-in-out infinite; }
+  </style>
+</head>
+<body class="studio-sunlit min-h-screen antialiased">
+  <div id="app" class="max-w-3xl mx-auto px-3 sm:px-5 py-3 sm:py-5 flex flex-col min-h-screen"></div>
+
+  <!-- Parabolic Flight Overlay -->
+  <div id="fly-layer" class="fixed inset-0 pointer-events-none z-50"></div>
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <script>
+  // =========================================================================
+  // 1. MURANO GLASS 12-COLOR PALETTE (WITH COLORBLIND SYMBOLS)
+  // =========================================================================
+  const ORB_PALETTE = [
+    { name: "Crimson Coral",  glow: "#ffaea3", body: "#e84559", deep: "#8a1429", sym: "♥", ink: "#fff" },
+    { name: "Sunlit Amber",   glow: "#fff09e", body: "#f5b824", deep: "#a86305", sym: "☀", ink: "#241e18" },
+    { name: "Cobalt Sapphire",glow: "#9ed9ff", body: "#2e7df2", deep: "#0f3694", sym: "💧", ink: "#fff" },
+    { name: "Jade Emerald",   glow: "#94fadb", body: "#1aba8a", deep: "#056147", sym: "♣", ink: "#fff" },
+    { name: "Royal Amethyst", glow: "#dbb5ff", body: "#9c57e6", deep: "#4d1c8a", sym: "♦", ink: "#fff" },
+    { name: "Warm Tangerine", glow: "#ffcc8c", body: "#f57826", deep: "#943308", sym: "▲", ink: "#fff" },
+    { name: "Lagoon Cyan",    glow: "#a3f5ff", body: "#14bddb", deep: "#056385", sym: "≈", ink: "#fff" },
+    { name: "Rose Quartz",    glow: "#ffc7e8", body: "#f075bd", deep: "#94266b", sym: "✦", ink: "#fff" },
+    { name: "Lime Peridot",   glow: "#dbfa9e", body: "#8fcf2e", deep: "#42750a", sym: "★", ink: "#241e18" },
+    { name: "Spiced Bronze",  glow: "#e3b88f", body: "#9e6640", deep: "#542e17", sym: "⬡", ink: "#fff" },
+    { name: "Deep Indigo",    glow: "#a3abfa", body: "#4547ad", deep: "#1c1c61", sym: "☾", ink: "#fff" },
+    { name: "Silver Pearl",   glow: "#f0f7ff", body: "#a6b8cc", deep: "#54637a", sym: "✚", ink: "#1f242b" },
+  ];
+
+  const DIFF_COLORS = {
+    Easy: "#29ad7a", Medium: "#2e8ae0", Tricky: "#9461db",
+    Hard: "#e67d29", Expert: "#d93d5c", Master: "#c78f24"
+  };
+
+  const CHAPTERS = [
+    { id: 1, title: "First Pour",       sub: "2–5 Murano hues · Relaxed warmup",               diff: "Easy",   mech: "Classic 4-orb vials" },
+    { id: 2, title: "Rising Spectrum",  sub: "6–8 interwoven colors · Deeper planning",        diff: "Medium", mech: "Layered 6–8 color stacks" },
+    { id: 3, title: "Mystery Veils",    sub: "Frosted ? orbs unveil once uncovered",           diff: "Tricky", mech: "Hidden Mystery Orbs" },
+    { id: 4, title: "Tall & Tight",     sub: "5-orb chalices, mini buffers & single sanctuary",diff: "Hard",   mech: "5-Orb Vials & Mini Buffers" },
+    { id: 5, title: "Grand Palette",    sub: "9–11 rich hues · Long tactical chains",          diff: "Expert", mech: "9–11 Colors + Mystery Mix" },
+    { id: 6, title: "Master's Crucible",sub: "Up to 12 colors, tall vials & tight margins",    diff: "Master", mech: "All Mechanics Combined" },
+  ];
+
+  const THEMES = [
+    { id: "sunlit",     cls: "studio-sunlit",     name: "Sunlit Atelier",       sub: "Warm alabaster linen & crystal", sw: ["#f9f5ef", "#ece4d8"] },
+    { id: "botanical",  cls: "studio-botanical",  name: "Botanical Glass",      sub: "Sage parchment & terracotta",    sw: ["#eef4ef", "#d7e4da"] },
+    { id: "twilight",   cls: "studio-twilight",   name: "Twilight Observatory", sub: "Midnight sapphire & moonlit rim",sw: ["#1a2140", "#0f1229"] },
+    { id: "apothecary", cls: "studio-apothecary", name: "Gilded Apothecary",    sub: "Smoked walnut & antique gold",   sw: ["#291f1a", "#17120f"] },
+  ];
+
+  // All 60 Mathematically Solver-Verified Levels: [id, chapter, name, diff, colorSize, tubes, caps, mystery, par]
+  const RAW_LEVELS = [
+    [1,1,"First Pour","Easy",4,[[0,0,1,1],[1,1,0,0],[]],[4,4,4],0,3],
+    [2,1,"Three Hues","Easy",4,[[2,2,2,1],[1,0,0,1],[1,0,0,2],[],[]],[4,4,4,4,4],0,7],
+    [3,1,"Gentle Cascade","Easy",4,[[1,1,0,2],[0,1,1,0],[2,0,2,2],[],[]],[4,4,4,4,4],0,7],
+    [4,1,"Prism Quartet","Easy",4,[[1,3,2,2],[1,0,3,1],[2,0,3,3],[1,0,0,2],[],[]],[4,4,4,4,4,4],0,12],
+    [5,1,"Morning Light","Easy",4,[[0,0,2,1],[3,1,2,0],[1,1,2,2],[3,0,3,3],[],[]],[4,4,4,4,4,4],0,10],
+    [6,1,"Crystal Rhythm","Easy",4,[[3,0,1,2],[3,1,3,2],[0,0,0,2],[2,3,1,1],[],[]],[4,4,4,4,4,4],0,11],
+    [7,1,"Five Jewels","Easy",4,[[4,1,4,3],[0,2,2,0],[3,4,2,0],[3,1,0,1],[2,1,3,4],[],[]],[4,4,4,4,4,4,4],0,17],
+    [8,1,"Atelier Balance","Easy",4,[[4,0,4,2],[2,1,3,0],[1,4,1,2],[3,4,0,0],[2,3,1,3],[],[]],[4,4,4,4,4,4,4],0,17],
+    [9,1,"Sunlit Shelf","Easy",4,[[0,3,0,4],[3,2,0,4],[2,4,0,2],[3,1,1,3],[1,1,4,2],[],[]],[4,4,4,4,4,4,4],0,15],
+    [10,1,"Glassblower's Exam","Easy",4,[[2,0,2,1],[3,4,3,0],[4,1,0,3],[4,2,2,3],[1,0,1,4],[],[]],[4,4,4,4,4,4,4],0,18],
+    [11,2,"Sixfold Harmony","Medium",4,[[1,5,5,2],[0,4,2,2],[1,4,3,0],[4,3,0,1],[5,4,1,0],[3,2,5,3],[],[]],[4,4,4,4,4,4,4,4],0,18],
+    [12,2,"Amber Interlude","Medium",4,[[0,1,4,0],[3,3,1,2],[1,2,4,2],[3,5,3,5],[4,5,5,4],[2,1,0,0],[],[]],[4,4,4,4,4,4,4,4],0,18],
+    [13,2,"Cobalt Drift","Medium",4,[[0,2,2,5],[3,5,0,4],[5,0,5,1],[4,1,4,1],[1,2,3,0],[3,4,2,3],[],[]],[4,4,4,4,4,4,4,4],0,19],
+    [14,2,"Seven Wonders","Medium",4,[[0,3,2,2],[4,6,0,6],[1,1,5,1],[5,0,5,2],[0,1,3,4],[3,3,6,5],[4,4,2,6],[],[]],[4,4,4,4,4,4,4,4,4],0,20],
+    [15,2,"Emerald Weave","Medium",4,[[3,0,5,4],[2,4,3,2],[6,1,0,2],[1,2,3,5],[3,6,1,6],[0,4,6,1],[5,4,5,0],[],[]],[4,4,4,4,4,4,4,4,4],0,24],
+    [16,2,"Murano Mosaic","Medium",4,[[3,6,0,1],[4,5,3,0],[1,2,6,2],[1,6,4,2],[0,0,3,5],[4,2,1,5],[4,3,5,6],[],[]],[4,4,4,4,4,4,4,4,4],0,25],
+    [17,2,"Octet Cascade","Medium",4,[[7,7,3,1],[0,7,4,4],[7,2,3,2],[5,6,6,0],[6,5,1,3],[0,1,5,5],[1,2,6,3],[0,2,4,4],[],[]],[4,4,4,4,4,4,4,4,4,4],0,24],
+    [18,2,"Refracted Path","Medium",4,[[6,5,2,7],[7,5,2,6],[3,1,3,0],[1,6,7,4],[2,5,3,0],[4,4,4,1],[5,3,1,0],[6,0,7,2],[],[]],[4,4,4,4,4,4,4,4,4,4],0,26],
+    [19,2,"Chromatic Lock","Medium",4,[[6,6,3,4],[1,0,5,2],[3,1,4,6],[6,5,5,2],[0,5,7,7],[2,0,7,3],[4,1,7,3],[1,2,0,4],[],[]],[4,4,4,4,4,4,4,4,4,4],0,26],
+    [20,2,"Spectrum Mastery","Medium",4,[[0,3,4,3],[0,3,5,4],[6,5,1,6],[6,7,2,0],[7,1,2,0],[1,5,7,6],[1,2,4,5],[2,4,7,3],[],[]],[4,4,4,4,4,4,4,4,4,4],0,28],
+    [21,3,"Frosted Glass","Tricky",4,[[3,2,2,0],[3,4,4,4],[3,4,2,0],[1,0,3,1],[1,2,1,0],[],[]],[4,4,4,4,4,4,4],1,15],
+    [22,3,"Hidden Depths","Tricky",4,[[4,3,0,1],[0,2,3,5],[4,4,1,3],[3,0,2,1],[5,2,1,5],[4,5,2,0],[],[]],[4,4,4,4,4,4,4,4],1,20],
+    [23,3,"Silver Mist","Tricky",4,[[4,0,2,3],[1,5,5,5],[3,1,5,4],[0,2,2,0],[0,1,4,4],[3,2,3,1],[],[]],[4,4,4,4,4,4,4,4],1,17],
+    [24,3,"Veiled Prism","Tricky",4,[[6,2,3,1],[5,5,3,6],[0,6,2,2],[0,0,2,1],[4,5,3,4],[1,1,5,0],[4,4,3,6],[],[]],[4,4,4,4,4,4,4,4,4],1,19],
+    [25,3,"Secret Chamber","Tricky",4,[[0,4,0,0],[3,2,6,1],[3,0,6,5],[5,5,6,3],[1,6,4,4],[4,5,1,2],[1,2,2,3],[],[]],[4,4,4,4,4,4,4,4,4],1,22],
+    [26,3,"Blind Deduction","Tricky",4,[[3,0,0,4],[2,4,0,4],[2,2,3,2],[0,6,5,3],[5,3,1,5],[4,5,1,6],[6,1,1,6],[],[]],[4,4,4,4,4,4,4,4,4],1,23],
+    [27,3,"Shrouded Octet","Tricky",4,[[3,6,7,2],[0,2,4,7],[6,2,1,6],[4,1,4,3],[0,5,6,1],[5,5,3,3],[4,0,0,2],[5,7,1,7],[],[]],[4,4,4,4,4,4,4,4,4,4],1,24],
+    [28,3,"Whispering Vials","Tricky",4,[[0,1,7,3],[3,6,2,3],[6,1,5,7],[4,6,3,7],[5,4,0,2],[7,1,1,4],[2,0,5,6],[4,0,5,2],[],[]],[4,4,4,4,4,4,4,4,4,4],1,27],
+    [29,3,"Fog of Murano","Tricky",4,[[5,3,7,0],[5,0,3,7],[7,1,2,1],[6,6,5,3],[5,2,7,0],[3,6,6,2],[1,4,2,1],[0,4,4,4],[],[]],[4,4,4,4,4,4,4,4,4,4],1,25],
+    [30,3,"Oracle's Cabinet","Tricky",4,[[3,6,4,1],[2,2,0,1],[7,4,4,3],[3,6,7,5],[0,3,0,1],[7,1,5,7],[2,0,5,4],[5,2,6,6],[],[]],[4,4,4,4,4,4,4,4,4,4],1,26],
+    [31,4,"Deep Chalice","Hard",5,[[1,0,3,1,2],[4,1,2,0,0],[0,2,4,2,3],[3,4,3,2,3],[4,1,4,1,0],[],[]],[5,5,5,5,5,5,5],0,23],
+    [32,4,"Towering Stack","Hard",5,[[1,5,3,4,0],[4,3,2,0,5],[0,3,4,2,2],[2,4,3,3,2],[5,1,5,5,0],[0,1,1,4,1],[],[]],[5,5,5,5,5,5,5,5],0,23],
+    [33,4,"Half-Measure","Hard",4,[[2,1,0,3],[4,0,1,2],[4,0,2,0],[3,5,5,5],[3,4,2,4],[1,5,3,1],[],[]],[4,4,4,4,4,4,4,2],0,20],
+    [34,4,"Narrow Margin","Hard",4,[[2,3,3,0],[6,4,2,4],[3,1,5,5],[1,1,5,3],[0,2,0,4],[6,1,2,0],[5,6,6,4],[],[]],[4,4,4,4,4,4,4,4,2],0,21],
+    [35,4,"Fivefold Spire","Hard",5,[[2,6,5,3,4],[3,5,1,2,2],[5,3,0,4,5],[1,4,1,0,3],[0,1,1,6,3],[6,6,6,0,4],[5,0,4,2,2],[],[]],[5,5,5,5,5,5,5,5,5],0,25],
+    [36,4,"Veiled Half-Vial","Hard",4,[[0,2,1,2],[2,6,5,4],[1,4,3,3],[3,1,4,2],[5,3,0,5],[6,5,0,4],[1,6,0,6],[],[]],[4,4,4,4,4,4,4,4,2],1,23],
+    [37,4,"Cathedral Glass","Hard",5,[[6,0,4,4,5],[5,7,0,0,6],[1,3,1,1,1],[3,2,5,4,3],[2,4,2,5,3],[7,6,6,2,7],[1,5,7,3,0],[7,4,2,0,6],[],[]],[5,5,5,5,5,5,5,5,5,5],0,31],
+    [38,4,"Pinch Point","Hard",4,[[5,5,4,6],[2,2,5,6],[7,4,3,0],[0,3,6,4],[2,7,5,1],[3,0,0,1],[3,1,7,2],[1,7,4,6],[],[]],[4,4,4,4,4,4,4,4,4,2],0,25],
+    [39,4,"Single Sanctuary","Hard",4,[[0,3,0,2],[4,3,4,1],[1,0,3,3],[2,1,0,2],[4,1,2,4],[]],[4,4,4,4,4,4],0,16],
+    [40,4,"Apothecary Vault","Hard",5,[[0,0,4,1,6],[1,3,2,6,6],[7,5,4,1,2],[4,2,3,6,7],[4,7,4,0,2],[6,5,5,2,3],[1,0,0,7,3],[5,3,7,5,1],[],[]],[5,5,5,5,5,5,5,5,5,3],0,33],
+    [41,5,"Nine Muses","Expert",4,[[3,8,7,7],[0,3,5,4],[5,3,4,8],[1,4,3,1],[6,1,2,1],[5,6,5,8],[8,7,0,0],[4,2,6,6],[2,7,2,0],[],[]],[4,4,4,4,4,4,4,4,4,4,4],0,29],
+    [42,5,"Luminous Lattice","Expert",4,[[7,8,2,2],[6,6,4,3],[4,6,3,1],[0,4,0,5],[4,7,5,1],[6,5,1,5],[2,1,3,7],[8,8,3,8],[0,7,2,0],[],[]],[4,4,4,4,4,4,4,4,4,4,4],0,29],
+    [43,5,"Shadowed Nine","Expert",4,[[7,3,0,5],[1,5,8,4],[4,7,6,0],[3,5,8,2],[1,1,3,7],[3,1,4,5],[6,2,0,8],[8,0,2,6],[4,2,7,6],[],[]],[4,4,4,4,4,4,4,4,4,4,4],1,30],
+    [44,5,"Phantom Spectrum","Expert",4,[[3,8,2,2],[6,8,7,5],[0,5,4,3],[7,8,3,2],[1,6,7,1],[4,7,0,0],[4,1,6,5],[0,1,6,5],[2,8,3,4],[],[]],[4,4,4,4,4,4,4,4,4,4,4],1,28],
+    [45,5,"Decadent Prism","Expert",4,[[0,1,7,5],[5,3,7,0],[9,6,9,3],[8,9,8,3],[4,9,6,2],[2,1,8,1],[4,2,6,3],[1,2,5,7],[0,0,4,5],[7,8,4,6],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4],0,34],
+    [46,5,"Royal Treasury","Expert",4,[[5,4,9,4],[1,2,2,8],[5,3,0,8],[8,0,2,8],[6,1,5,9],[3,9,3,6],[6,6,3,7],[7,2,1,4],[0,7,9,0],[1,5,7,4],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4],0,33],
+    [47,5,"Grand Monolith","Expert",5,[[3,1,1,0,6],[0,7,2,4,4],[8,3,6,8,0],[5,3,5,7,8],[2,2,4,4,3],[7,7,7,0,2],[8,5,5,2,0],[8,1,1,4,6],[6,3,6,1,5],[],[]],[5,5,5,5,5,5,5,5,5,5,5],0,34],
+    [48,5,"Midnight Decet","Expert",4,[[9,4,3,6],[5,8,0,9],[6,2,5,6],[2,7,8,4],[1,3,0,9],[5,7,3,7],[3,1,0,5],[2,4,7,1],[1,8,9,2],[4,0,6,8],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4],1,35],
+    [49,5,"Eleven Jewels","Expert",4,[[10,4,5,3],[8,6,1,8],[9,8,1,6],[8,0,3,2],[1,5,9,9],[7,0,5,10],[7,2,10,4],[6,4,0,2],[6,4,1,10],[7,0,2,3],[5,3,9,7],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4,4],0,40],
+    [50,5,"Gallery of Mirrors","Expert",4,[[10,2,5,3],[2,1,8,5],[8,4,0,3],[10,7,7,1],[5,3,4,8],[7,0,6,3],[5,7,6,1],[9,0,10,8],[9,1,4,9],[6,9,0,4],[6,2,2,10],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4,4],1,37],
+    [51,6,"Tight Decet","Master",4,[[1,3,0,6],[0,5,7,3],[9,7,4,5],[2,2,8,0],[4,5,8,5],[1,2,3,9],[8,6,6,1],[0,1,9,6],[8,3,4,7],[4,9,2,7],[],[]],[4,4,4,4,4,4,4,4,4,4,4,2],0,34],
+    [52,6,"Tenfold Spire","Master",5,[[1,3,8,0,7],[9,1,6,1,7],[1,3,6,4,5],[9,2,0,9,5],[9,6,8,2,8],[4,3,4,7,1],[4,0,6,3,0],[5,9,7,0,7],[3,2,2,5,2],[4,5,8,8,6],[],[]],[5,5,5,5,5,5,5,5,5,5,5,5],0,45],
+    [53,6,"Razor's Edge","Master",4,[[4,9,5,10],[7,0,2,10],[9,8,8,3],[7,1,3,0],[8,1,10,4],[6,10,0,5],[6,4,5,7],[2,5,1,2],[1,3,8,6],[4,9,3,0],[6,2,7,9],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4,2],0,41],
+    [54,6,"Veiled Citadel","Master",5,[[3,10,1,10,2],[7,9,5,2,9],[9,10,8,0,6],[8,3,9,1,2],[10,6,8,4,1],[4,0,7,0,1],[7,5,5,2,6],[4,8,8,6,3],[3,0,10,7,1],[7,4,5,5,4],[2,6,3,9,0],[],[]],[5,5,5,5,5,5,5,5,5,5,5,5,5],1,50],
+    [55,6,"Full Spectrum XII","Master",4,[[6,7,1,11],[3,0,4,5],[8,10,2,3],[6,0,6,9],[9,11,3,1],[10,2,2,8],[9,4,7,1],[6,10,4,0],[0,5,11,11],[7,8,9,2],[5,8,7,5],[1,3,4,10],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4,4,4],0,39],
+    [56,6,"Eclipse of Twelve","Master",4,[[2,0,10,0],[5,2,10,10],[6,9,1,5],[3,11,6,10],[6,2,2,1],[8,4,9,7],[11,1,11,4],[9,4,0,3],[6,8,3,5],[5,7,8,4],[9,11,7,1],[7,0,3,8],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4,4,4],1,38],
+    [57,6,"Blind Crucible","Master",4,[[6,6,6,5],[10,7,5,7],[0,2,4,8],[1,2,2,1],[1,9,10,8],[9,7,9,4],[10,3,3,3],[3,0,8,2],[7,4,0,5],[8,5,10,6],[0,1,9,4],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4,2],1,35],
+    [58,6,"Twelve Towers","Master",5,[[4,2,5,5,11],[0,4,1,7,3],[8,5,10,0,2],[3,3,2,4,1],[1,0,0,8,10],[7,1,7,9,11],[7,8,2,8,2],[9,4,11,3,5],[10,9,6,3,10],[9,0,6,11,9],[5,10,6,8,4],[7,11,6,1,6],[],[]],[5,5,5,5,5,5,5,5,5,5,5,5,5,5],0,51],
+    [59,6,"Master's Bottleneck","Master",4,[[8,3,8,3],[1,11,8,6],[2,0,0,2],[5,2,5,4],[4,0,1,6],[3,1,10,7],[9,10,9,8],[11,7,5,11],[0,6,3,9],[10,7,5,6],[10,2,11,4],[7,4,9,1],[],[]],[4,4,4,4,4,4,4,4,4,4,4,4,4,2],0,40],
+    [60,6,"Crown of Murano","Master",5,[[6,6,5,7,7],[8,9,1,2,9],[11,3,7,4,6],[4,2,9,10,9],[2,4,10,9,8],[1,10,0,6,0],[1,10,4,5,7],[3,7,3,1,3],[10,1,5,8,2],[11,5,11,0,6],[5,8,0,4,0],[2,8,3,11,11],[],[]],[5,5,5,5,5,5,5,5,5,5,5,5,5,3],1,52],
+  ].map(r => ({
+    id: r[0], chapter: r[1], name: r[2], diff: r[3], colorSize: r[4],
+    tubes: r[5], caps: r[6], mystery: !!r[7], par: r[8], isDaily: false
+  }));
+
+  // =========================================================================
+  // 2. PROCEDURAL WEB AUDIO MURANO GLASS SYNTHESIZER
+  // =========================================================================
+  const AudioFX = (() => {
+    let ctx = null;
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+    function ensure() {
+      if (!state.sound) return null;
+      if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (ctx.state === "suspended") ctx.resume();
+      return ctx;
+    }
+    function tone(fStart, fEnd, dur, gainPeak = 0.12, type = "sine", delay = 0) {
+      const c = ensure(); if (!c) return;
+      const t0 = c.currentTime + delay;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(fStart, t0);
+      if (fEnd !== fStart) osc.frequency.exponentialRampToValueAtTime(Math.max(40, fEnd), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(gainPeak, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(c.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.02);
+    }
+    return {
+      lift()    { tone(680, 920, 0.09, 0.10, "sine"); tone(1720, 2100, 0.06, 0.035, "triangle"); },
+      back()    { tone(540, 350, 0.08, 0.09, "sine"); },
+      drop(slot, step) {
+        const f = scale[Math.min(scale.length - 1, slot + step)];
+        tone(f * 0.94, f, 0.16, 0.14, "sine");
+        tone(f * 2, f * 2, 0.10, 0.04, "triangle");
+      },
+      complete(cnt) {
+        const i = cnt % 4;
+        [scale[i], scale[i + 2], scale[i + 3] * 1.25].forEach((f, k) => {
+          tone(f, f, 0.36, 0.11, "sine", k * 0.055);
+        });
+      },
+      reveal()  { tone(1174, 1568, 0.22, 0.09, "triangle"); },
+      invalid() { tone(210, 140, 0.09, 0.13, "sine"); },
+      undo()    { tone(580, 380, 0.08, 0.09, "sine"); },
+      hint()    { tone(784, 784, 0.22, 0.10, "sine", 0); tone(1046.5, 1046.5, 0.26, 0.10, "sine", 0.07); },
+      victory() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, k) => {
+          tone(f, f, k === 4 ? 0.72 : 0.36, 0.13, "sine", k * 0.085);
+        });
+      }
+    };
+  })();
+
+  // =========================================================================
+  // 3. FAST IN-BROWSER WEIGHTED A* BALL SORT SOLVER (FOR LIVE HINTS)
+  // =========================================================================
+  function isMono(arr) { return arr.length > 0 && arr.every(c => c === arr[0]); }
+  function isCompleteArr(arr, sz) { return arr.length === sz && isMono(arr); }
+  function isSolvedArr(tubes, sz) { return tubes.every(t => t.length === 0 || isCompleteArr(t, sz)); }
+  function topRun(arr) {
+    if (!arr.length) return 0;
+    const c = arr[arr.length - 1];
+    let k = 1;
+    for (let i = arr.length - 2; i >= 0 && arr[i] === c; i--) k++;
+    return k;
+  }
+  function canonicalStr(tubes, caps) {
+    return tubes.map((t, i) => caps[i] + ":" + t.join(",")).sort().join("|");
+  }
+  function calcH(tubes) {
+    let trans = 0;
+    const bottoms = new Map();
+    for (const t of tubes) {
+      if (!t.length) continue;
+      bottoms.set(t[0], (bottoms.get(t[0]) || 0) + 1);
+      for (let i = 1; i < t.length; i++) if (t[i] !== t[i - 1]) trans++;
+    }
+    let split = 0;
+    for (const v of bottoms.values()) if (v > 1) split += v - 1;
+    return trans + split;
+  }
+
+  function solveNextMove(rawTubes, caps, colorSize, maxExp = 22000, weight = 2.0) {
+    if (isSolvedArr(rawTubes, colorSize)) return null;
+    // Binary min-heap
+    const heap = [];
+    const push = (item) => {
+      heap.push(item);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[i].f < heap[p].f) { [heap[i], heap[p]] = [heap[p], heap[i]]; i = p; } else break;
+      }
+    };
+    const pop = () => {
+      if (!heap.length) return null;
+      const top = heap[0], last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        while (true) {
+          let l = i * 2 + 1, r = l + 1, s = i;
+          if (l < heap.length && heap[l].f < heap[s].f) s = l;
+          if (r < heap.length && heap[r].f < heap[s].f) s = r;
+          if (s === i) break;
+          [heap[i], heap[s]] = [heap[s], heap[i]]; i = s;
+        }
+      }
+      return top;
+    };
+
+    const visited = new Map();
+    visited.set(canonicalStr(rawTubes, caps), 0);
+    push({ f: weight * calcH(rawTubes), g: 0, tubes: rawTubes, first: null, last: null });
+
+    let exp = 0, bestFb = null, bestFbH = 1e9;
+    while (heap.length && exp < maxExp) {
+      const node = pop(); exp++;
+      const st = node.tubes, n = st.length;
+      const usedEmpty = new Set();
+
+      for (let i = 0; i < n; i++) {
+        const src = st[i];
+        if (!src.length || isCompleteArr(src, colorSize)) continue;
+        const sc = src[src.length - 1], mono = isMono(src), run = topRun(src);
+
+        for (let j = 0; j < n; j++) {
+          if (i === j) continue;
+          const dst = st[j], space = caps[j] - dst.length;
+          if (space <= 0) continue;
+          if (!dst.length) {
+            if (mono && caps[j] <= caps[i]) continue;
+            if (usedEmpty.has(caps[j])) continue;
+            usedEmpty.add(caps[j]);
+          } else if (dst[dst.length - 1] !== sc) continue;
+
+          const mv = Math.min(run, space);
+          if (!dst.length && mono && mv < src.length) continue;
+          if (node.last && node.last[0] === j && node.last[1] === i) continue;
+
+          const nxt = st.slice();
+          nxt[i] = src.slice(0, src.length - mv);
+          nxt[j] = dst.concat(Array(mv).fill(sc));
+
+          const first = node.first || [i, j];
+          if (isSolvedArr(nxt, colorSize)) return { from: first[0], to: first[1], depth: node.g + 1 };
+
+          const ng = node.g + 1;
+          const key = canonicalStr(nxt, caps);
+          const pg = visited.get(key);
+          if (pg !== undefined && pg <= ng) continue;
+          visited.set(key, ng);
+
+          const nh = calcH(nxt);
+          if (nh < bestFbH) { bestFbH = nh; bestFb = first; }
+          push({ f: ng + weight * nh, g: ng, tubes: nxt, first, last: [i, j] });
+        }
+      }
+    }
+    return bestFb ? { from: bestFb[0], to: bestFb[1], depth: null } : null;
+  }
+
+  // Deterministic UTC Daily Sort generator
+  function utcDateKey() {
+    const d = new Date();
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  function makeDailyLevel() {
+    const key = utcDateKey();
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;
+    let seed = h || 1234567;
+    const rand = () => {
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const dayIdx = h % 7;
+    const colors = 7 + (dayIdx % 2);
+    const isMystery = (dayIdx === 2 || dayIdx === 5);
+    const emptyCaps = dayIdx === 6 ? [4, 2] : [4, 4];
+    const caps = Array(colors).fill(4).concat(emptyCaps);
+
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const pool = [];
+      for (let c = 0; c < colors; c++) for (let k = 0; k < 4; k++) pool.push(c);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      const tubes = [];
+      let ok = true;
+      for (let t = 0; t < colors; t++) {
+        const sl = pool.slice(t * 4, t * 4 + 4);
+        if (new Set(sl).size === 1) { ok = false; break; }
+        tubes.push(sl);
+      }
+      if (!ok) continue;
+      emptyCaps.forEach(() => tubes.push([]));
+      const sol = solveNextMove(tubes, caps, 4, 12000, 2.1);
+      if (sol && sol.depth) {
+        return {
+          id: 10000, chapter: 0, name: `Daily Sort · ${key}`,
+          diff: isMystery ? "Tricky" : (emptyCaps[1] === 2 ? "Hard" : "Medium"),
+          colorSize: 4, tubes, caps, mystery: isMystery, par: sol.depth, isDaily: true, dailyKey: key
+        };
+      }
+    }
+    return { ...RAW_LEVELS[17], id: 10000, name: `Daily Sort · ${key}`, isDaily: true, dailyKey: key };
+  }
+
+  // =========================================================================
+  // 4. APPLICATION STATE & PERSISTENCE
+  // =========================================================================
+  const STORAGE_KEY = "OrbSort.preview.v1";
+  function loadSaved() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; }
+  }
+  const saved = loadSaved();
+
+  const state = {
+    screen: "title", // title | levels | game
+    chapter: 1,
+    theme: saved.theme || "sunlit",
+    sound: saved.sound !== false,
+    symbols: !!saved.symbols,
+    highlightValid: saved.highlightValid !== false,
+    records: saved.records || {},
+    dailyDone: saved.dailyDone || {},
+    hints: saved.hints ?? 6,
+    showModal: null, // null | 'themes' | 'settings'
+    // Active game
+    level: RAW_LEVELS[0],
+    tubes: [], // [{ cap, orbs: [{ color, revealed }], bonus }]
+    selected: null,
+    moves: 0,
+    undoStack: [],
+    usedBonus: false,
+    hint: null,
+    deadlocked: false,
+    complete: false,
+    earnedStars: 0,
+    isAnimating: false,
+    hiddenSlots: {}, // tubeIdx -> Set(slotIdx)
+    shakingIdx: null,
+    celebratingIdx: null,
+    banner: null,
+    bannerTimer: null,
+  };
+
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        theme: state.theme, sound: state.sound, symbols: state.symbols,
+        highlightValid: state.highlightValid, records: state.records,
+        dailyDone: state.dailyDone, hints: state.hints
+      }));
+    } catch {}
+  }
+
+  function applyThemeClass() {
+    const t = THEMES.find(x => x.id === state.theme) || THEMES[0];
+    document.body.className = `${t.cls} min-h-screen antialiased`;
+  }
+
+  function totalStars() {
+    return Object.values(state.records).reduce((s, r) => s + (r.stars || 0), 0);
+  }
+  function completedCount() {
+    return Object.keys(state.records).length;
+  }
+  function isUnlocked(id) {
+    // Starter of every chapter (1,11,21,31,41,51) is unlocked immediately so any difficulty tier can be sampled!
+    if ([1, 11, 21, 31, 41, 51].includes(id)) return true;
+    return !!(state.records[id] || state.records[id - 1]);
+  }
+  function nextPlayableId() {
+    for (const lv of RAW_LEVELS) {
+      if (!state.records[lv.id] && isUnlocked(lv.id)) return lv.id;
+    }
+    return 1;
+  }
+
+  // =========================================================================
+  // 5. CORE GAMEPLAY ENGINE
+  // =========================================================================
+  function tubeComplete(t) {
+    const sz = state.level.colorSize;
+    return t.orbs.length === sz && t.cap >= sz && t.orbs.every(o => o.revealed && o.color === t.orbs[0].color);
+  }
+  function topRunOrbs(t) {
+    if (!t.orbs.length) return 0;
+    const top = t.orbs[t.orbs.length - 1];
+    if (!top.revealed) return 0;
+    let c = 0;
+    for (let i = t.orbs.length - 1; i >= 0; i--) {
+      if (t.orbs[i].revealed && t.orbs[i].color === top.color) c++; else break;
+    }
+    return c;
+  }
+  function canPour(src, dst) {
+    if (!src.orbs.length || dst.orbs.length >= dst.cap) return false;
+    if (tubeComplete(src)) return false;
+    const sc = src.orbs[src.orbs.length - 1].color;
+    return !dst.orbs.length || dst.orbs[dst.orbs.length - 1].color === sc;
+  }
+  function hasUsefulMove() {
+    for (let i = 0; i < state.tubes.length; i++) {
+      const src = state.tubes[i];
+      if (!src.orbs.length || tubeComplete(src)) continue;
+      const mono = src.orbs.every(o => o.revealed && o.color === src.orbs[0].color);
+      for (let j = 0; j < state.tubes.length; j++) {
+        if (i === j) continue;
+        const dst = state.tubes[j];
+        if (!canPour(src, dst)) continue;
+        if (!dst.orbs.length && mono && dst.cap <= src.cap) continue;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function showBanner(msg, ms = 4800) {
+    clearTimeout(state.bannerTimer);
+    state.banner = msg;
+    render();
+    state.bannerTimer = setTimeout(() => { state.banner = null; render(); }, ms);
+  }
+
+  function startLevel(lv) {
+    state.level = lv;
+    state.tubes = lv.tubes.map((arr, idx) => ({
+      cap: lv.caps[idx] || lv.colorSize,
+      bonus: false,
+      orbs: arr.map((c, slot) => ({ color: c, revealed: !lv.mystery || slot === arr.length - 1 }))
+    }));
+    state.selected = null;
+    state.moves = 0;
+    state.undoStack = [];
+    state.usedBonus = false;
+    state.hint = null;
+    state.deadlocked = false;
+    state.complete = false;
+    state.earnedStars = 0;
+    state.isAnimating = false;
+    state.hiddenSlots = {};
+    state.shakingIdx = null;
+    state.celebratingIdx = null;
+    state.screen = "game";
+    if (!lv.isDaily) state.chapter = lv.chapter;
+
+    clearTimeout(state.bannerTimer);
+    if (lv.id === 1) state.banner = "Tap a glass vial to lift orbs, then tap a matching color or empty vial.";
+    else if (lv.id === 21) state.banner = "Mystery Veils: Frosted ? orbs unveil once the orb above moves away.";
+    else if (lv.id === 31) state.banner = "Tall Vessels: Each crystal chalice holds 5 matching orbs.";
+    else if (lv.id === 33) state.banner = "Mini Buffer: The shorter vial holds 2 orbs for tight tactical swaps.";
+    else if (lv.id === 39) state.banner = "Single Sanctuary: Only 1 empty vessel — plan every pour carefully!";
+    else state.banner = null;
+
+    if (state.banner) state.bannerTimer = setTimeout(() => { state.banner = null; render(); }, 5200);
+    render();
+  }
+
+  function tapTube(idx) {
+    if (state.isAnimating || state.complete) return;
+    if (state.selected !== null) {
+      if (state.selected === idx) {
+        state.selected = null;
+        AudioFX.back();
+        render();
+        return;
+      }
+      if (canPour(state.tubes[state.selected], state.tubes[idx])) {
+        performPour(state.selected, idx);
+        return;
+      }
+      // Switch selection cleanly if destination is a playable non-empty tube
+      const t = state.tubes[idx];
+      if (t.orbs.length && !tubeComplete(t)) {
+        state.selected = idx;
+        AudioFX.lift();
+        render();
+        return;
+      }
+      triggerShake(idx);
+      return;
+    }
+
+    const t = state.tubes[idx];
+    if (!t.orbs.length || tubeComplete(t)) {
+      triggerShake(idx);
+      return;
+    }
+    state.selected = idx;
+    AudioFX.lift();
+    render();
+  }
+
+  function triggerShake(idx) {
+    AudioFX.invalid();
+    state.shakingIdx = idx;
+    render();
+    setTimeout(() => { if (state.shakingIdx === idx) { state.shakingIdx = null; render(); } }, 320);
+  }
+
+  function performPour(srcIdx, dstIdx) {
+    const src = state.tubes[srcIdx], dst = state.tubes[dstIdx];
+    const run = topRunOrbs(src);
+    const count = Math.min(run, dst.cap - dst.orbs.length);
+    if (count <= 0) return;
+
+    // Capture screen geometry BEFORE mutating DOM
+    const srcEl = document.querySelector(`[data-vial="${srcIdx}"]`);
+    const dstEl = document.querySelector(`[data-vial="${dstIdx}"]`);
+    const srcRect = srcEl ? srcEl.getBoundingClientRect() : null;
+    const dstRect = dstEl ? dstEl.getBoundingClientRect() : null;
+    const orbPx = Number(srcEl?.dataset.orb || 36);
+
+    // Save Undo snapshot
+    state.undoStack.push({
+      moves: state.moves,
+      tubes: state.tubes.map(t => ({ cap: t.cap, bonus: t.bonus, orbs: t.orbs.map(o => ({ ...o })) }))
+    });
+
+    state.selected = null;
+    state.hint = null;
+    state.isAnimating = true;
+
+    const dstStart = dst.orbs.length;
+    const moved = [];
+    for (let k = 0; k < count; k++) moved.push(src.orbs.pop());
+    state.hiddenSlots[dstIdx] = new Set();
+    moved.forEach((o, k) => {
+      dst.orbs.push(o);
+      state.hiddenSlots[dstIdx].add(dstStart + k);
+    });
+    state.moves += 1;
+    render();
+
+    const flyDur = 240;
+    const stagger = 55;
+    moved.forEach((orb, step) => {
+      const toSlot = dstStart + step;
+      if (srcRect && dstRect) {
+        launchParabolicOrb(orb.color, srcRect, dstRect, toSlot, orbPx, step * stagger, flyDur);
+      }
+      setTimeout(() => {
+        state.hiddenSlots[dstIdx]?.delete(toSlot);
+        AudioFX.drop(toSlot, step);
+        render();
+      }, step * stagger + flyDur);
+    });
+
+    setTimeout(() => finishPour(srcIdx, dstIdx), (moved.length - 1) * stagger + flyDur + 35);
+  }
+
+  function launchParabolicOrb(colorIdx, srcRect, dstRect, toSlot, orbPx, delay, dur) {
+    const layer = document.getElementById("fly-layer");
+    const pal = ORB_PALETTE[colorIdx % ORB_PALETTE.length];
+    const el = document.createElement("div");
+    el.className = "orb";
+    el.style.width = orbPx + "px";
+    el.style.height = orbPx + "px";
+    el.style.background = `radial-gradient(circle at 34% 28%, ${pal.glow}, ${pal.body} 56%, ${pal.deep} 100%)`;
+    el.style.boxShadow = `0 6px 14px rgba(0,0,0,0.28)`;
+    if (state.symbols) {
+      el.innerHTML = `<span class="orb-symbol" style="color:${pal.ink};font-size:${Math.round(orbPx * 0.44)}px">${pal.sym}</span>`;
+    }
+
+    const sx = srcRect.left + srcRect.width / 2 - orbPx / 2;
+    const sy = srcRect.top - orbPx * 0.6;
+    const ex = dstRect.left + dstRect.width / 2 - orbPx / 2;
+    const pitch = orbPx + 3;
+    const ey = dstRect.bottom - 8 - orbPx - toSlot * pitch;
+    const cx = (sx + ex) / 2;
+    const cy = Math.min(srcRect.top, dstRect.top) - Math.max(54, orbPx * 1.45);
+
+    el.style.left = sx + "px";
+    el.style.top = sy + "px";
+    el.style.opacity = "0";
+    layer.appendChild(el);
+
+    setTimeout(() => {
+      el.style.opacity = "1";
+      const t0 = performance.now();
+      function frame(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        // Smooth easeOutCubic
+        const t = 1 - Math.pow(1 - p, 2.3);
+        const u = 1 - t;
+        const x = u * u * sx + 2 * u * t * cx + t * t * ex;
+        const y = u * u * sy + 2 * u * t * cy + t * t * ey;
+        const sc = 1 + 0.14 * Math.sin(t * Math.PI);
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.style.transform = `scale(${sc.toFixed(3)})`;
+        if (p < 1) requestAnimationFrame(frame);
+        else el.remove();
+      }
+      requestAnimationFrame(frame);
+    }, delay);
+  }
+
+  function finishPour(srcIdx, dstIdx) {
+    state.hiddenSlots = {};
+    state.isAnimating = false;
+
+    // Reveal newly uncovered Mystery Orb
+    const src = state.tubes[srcIdx];
+    if (src.orbs.length && !src.orbs[src.orbs.length - 1].revealed) {
+      src.orbs[src.orbs.length - 1].revealed = true;
+      AudioFX.reveal();
+    }
+
+    // Celebrate completed glass vial
+    if (tubeComplete(state.tubes[dstIdx])) {
+      state.celebratingIdx = dstIdx;
+      const doneCnt = state.tubes.filter(tubeComplete).length;
+      AudioFX.complete(doneCnt);
+      setTimeout(() => { if (state.celebratingIdx === dstIdx) { state.celebratingIdx = null; render(); } }, 780);
+    }
+
+    // Check Victory
+    const solved = state.tubes.every(t => t.orbs.length === 0 || tubeComplete(t));
+    if (solved) {
+      const par = state.level.par;
+      const stars = (!state.usedBonus && state.moves <= par + 4) ? 3 : (state.moves <= par + 12 ? 2 : 1);
+      state.earnedStars = stars;
+      state.complete = true;
+      state.deadlocked = false;
+
+      if (state.level.isDaily) {
+        if (!state.dailyDone[state.level.dailyKey]) {
+          state.dailyDone[state.level.dailyKey] = { moves: state.moves, stars };
+          state.hints = Math.min(15, state.hints + 1);
+        }
+      } else {
+        const prev = state.records[state.level.id];
+        if (!prev) {
+          state.records[state.level.id] = { bestMoves: state.moves, stars };
+          if (Object.keys(state.records).length % 2 === 0) state.hints = Math.min(15, state.hints + 1);
+        } else {
+          state.records[state.level.id] = {
+            bestMoves: Math.min(prev.bestMoves, state.moves),
+            stars: Math.max(prev.stars, stars)
+          };
+        }
+      }
+      persist();
+      AudioFX.victory();
+      fireConfetti();
+      render();
+      return;
+    }
+
+    state.deadlocked = !hasUsefulMove();
+    render();
+  }
+
+  function undoMove() {
+    if (!state.undoStack.length || state.isAnimating || state.complete) return;
+    const snap = state.undoStack.pop();
+    state.tubes = snap.tubes;
+    state.moves = snap.moves;
+    state.selected = null;
+    state.hint = null;
+    state.deadlocked = false;
+    AudioFX.undo();
+    render();
+  }
+
+  function addBonusTube() {
+    if (state.usedBonus || state.isAnimating || state.complete) return;
+    state.tubes.push({ cap: state.level.colorSize, orbs: [], bonus: true });
+    state.usedBonus = true;
+    state.deadlocked = false;
+    state.hint = null;
+    AudioFX.hint();
+    showBanner("Added an extra glass vessel! (2★ max on this run)", 3400);
+  }
+
+  function requestHint() {
+    if (state.isAnimating || state.complete) return;
+    if (state.hints <= 0) { showBanner("Clear 2 new levels or Daily Sort to refill Hints!", 3400); return; }
+    const raw = state.tubes.map(t => t.orbs.map(o => o.color));
+    const caps = state.tubes.map(t => t.cap);
+    const res = solveNextMove(raw, caps, state.level.colorSize, 24000, 2.0);
+    if (res) {
+      if (!state.hint) { state.hints = Math.max(0, state.hints - 1); persist(); }
+      state.hint = { from: res.from, to: res.to };
+      state.selected = res.from;
+      AudioFX.hint();
+      render();
+    } else {
+      showBanner("No winning path found from here — try Undo or +Tube.", 3600);
+    }
+  }
+
+  // Confetti burst
+  function fireConfetti() {
+    const cv = document.getElementById("confetti-canvas");
+    cv.width = window.innerWidth; cv.height = window.innerHeight;
+    const c = cv.getContext("2d");
+    const cols = ORB_PALETTE.slice(0, 7).map(x => x.body);
+    const parts = Array.from({ length: 44 }, (_, i) => {
+      const a = (i / 44) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      const spd = 160 + Math.random() * 240;
+      return { x: cv.width / 2, y: cv.height * 0.36, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 110, r: 4 + Math.random() * 4, col: cols[i % cols.length] };
+    });
+    const t0 = performance.now();
+    function tick(now) {
+      const dt = (now - t0) / 1000;
+      c.clearRect(0, 0, cv.width, cv.height);
+      if (dt > 1.45) return;
+      c.globalAlpha = Math.max(0, 1 - dt / 1.4);
+      for (const p of parts) {
+        const px = p.x + p.vx * dt;
+        const py = p.y + p.vy * dt + 0.5 * 440 * dt * dt;
+        c.fillStyle = p.col;
+        c.beginPath(); c.arc(px, py, p.r, 0, Math.PI * 2); c.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // 6. RENDERING VIEWS (100% ENGLISH INTERFACE)
+  // =========================================================================
+  function orbStyle(colorIdx) {
+    const p = ORB_PALETTE[colorIdx % ORB_PALETTE.length];
+    return `background:radial-gradient(circle at 34% 28%, ${p.glow}, ${p.body} 56%, ${p.deep} 100%);box-shadow:inset 0 -3px 6px rgba(0,0,0,0.25), 0 3px 6px rgba(0,0,0,0.22);`;
+  }
+
+  function renderTitle() {
+    const nextLv = RAW_LEVELS.find(x => x.id === nextPlayableId()) || RAW_LEVELS[0];
+    const dKey = utcDateKey();
+    const dailyCleared = !!state.dailyDone[dKey];
+
+    return `
+      <div class="flex items-center justify-between mb-4">
+        <div class="card-surface rounded-full px-3.5 py-1.5 flex items-center gap-1.5 text-sm font-bold">
+          <span style="color:var(--gold)">★</span>
+          <span>${totalStars()} / 180</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openModal('themes')" class="card-surface rounded-full w-10 h-10 flex items-center justify-center text-base hover:opacity-85" title="Studio Themes">🎨</button>
+          <button onclick="openModal('settings')" class="card-surface rounded-full w-10 h-10 flex items-center justify-center text-base hover:opacity-85" title="Settings">⚙️</button>
+        </div>
+      </div>
+
+      <!-- Hero Murano Glass Vials -->
+      <div class="flex flex-col items-center my-3">
+        <div class="flex items-end justify-center gap-5 pt-7 pb-3">
+          ${renderHeroVial([2,2,2,2], true, null)}
+          ${renderHeroVial([3,3,0], false, 1)}
+          ${renderHeroVial([1,1,1], false, null)}
+        </div>
+        <h1 class="text-4xl font-extrabold tracking-tight mt-2">OrbSort</h1>
+        <p class="text-xs font-bold tracking-[0.2em] uppercase mt-1" style="color:var(--muted)">Murano Glass Sorting Puzzle</p>
+      </div>
+
+      <div class="w-full max-w-md mx-auto flex flex-col gap-3 mt-4">
+        <button onclick="startLevel(RAW_LEVELS[${nextLv.id - 1}])" class="w-full rounded-2xl px-5 py-4 flex items-center gap-4 text-left text-white shadow-lg transition active:scale-[0.98]" style="background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 80%, #000))">
+          <div class="w-11 h-11 rounded-full bg-white/20 flex items-center justify-center text-xl font-bold shrink-0">▶</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-lg font-extrabold leading-tight">${completedCount() === 0 ? "Start Journey · Level 1" : "Continue · Level " + nextLv.id}</div>
+            <div class="text-xs opacity-90 truncate mt-0.5">${nextLv.name} · ${nextLv.diff}</div>
+          </div>
+          <span class="text-lg opacity-80">›</span>
+        </button>
+
+        <button onclick="goLevels(state.chapter)" class="card-surface w-full rounded-2xl px-4 py-3.5 flex items-center gap-3.5 text-left transition active:scale-[0.99]">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style="background:color-mix(in srgb, var(--gold) 18%, transparent);color:var(--gold)">⊞</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-base font-bold">60 Progressive Levels</div>
+            <div class="text-xs" style="color:var(--muted)">Easy to Master · 6 Chapters · ${completedCount()}/60 Cleared</div>
+          </div>
+          <span style="color:var(--muted)">›</span>
+        </button>
+
+        <button onclick="startLevel(makeDailyLevel())" class="card-surface w-full rounded-2xl px-4 py-3.5 flex items-center gap-3.5 text-left transition active:scale-[0.99]">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center text-xl shrink-0" style="background:rgba(26,186,138,0.16);color:#1aba8a">${dailyCleared ? "✓" : "📅"}</div>
+          <div class="flex-1 min-w-0">
+            <div class="text-base font-bold">Daily Sort · ${dKey}</div>
+            <div class="text-xs" style="color:var(--muted)">${dailyCleared ? "Completed today · Replay anytime" : "Fresh UTC puzzle · Earn +1 Hint"}</div>
+          </div>
+          <span style="color:var(--muted)">›</span>
+        </button>
+
+        <!-- Difficulty Tier Quick Jump -->
+        <div class="mt-2">
+          <div class="text-xs font-bold tracking-widest uppercase mb-2 px-1" style="color:var(--muted)">Jump to Difficulty Tier</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${CHAPTERS.map(ch => {
+              const cleared = RAW_LEVELS.filter(l => l.chapter === ch.id && state.records[l.id]).length;
+              return `
+                <button onclick="goLevels(${ch.id})" class="card-surface rounded-xl px-3 py-2.5 flex items-center gap-2 text-left hover:opacity-90">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${DIFF_COLORS[ch.diff]}"></span>
+                  <span class="text-xs font-bold truncate">${ch.diff}</span>
+                  <span class="ml-auto text-xs font-semibold" style="color:var(--muted)">${cleared}/10</span>
+                </button>`;
+            }).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderHeroVial(orbs, isGold, floatColor) {
+    const s = 30, w = s + 12, h = s * 4 + 22;
+    return `
+      <div class="relative flex flex-col items-center" style="width:${w+8}px;height:${h+34}px;justify-content:flex-end">
+        ${floatColor !== null ? `<div class="orb hero-bob" style="width:${s+2}px;height:${s+2}px;bottom:${h+12}px;${orbStyle(floatColor)}"></div>` : ""}
+        <div class="vial-glass ${isGold ? "complete" : ""}" style="width:${w}px;height:${h}px">
+          <div class="vial-lip"></div>
+          ${isGold ? `<div class="vial-cork"></div>` : ""}
+          <div class="vial-spec"></div>
+          ${orbs.map((c, i) => `<div class="orb" style="width:${s}px;height:${s}px;left:${(w-4-s)/2}px;bottom:${6 + i*(s+2)}px;${orbStyle(c)}"></div>`).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderLevels() {
+    const ch = CHAPTERS.find(c => c.id === state.chapter) || CHAPTERS[0];
+    const list = RAW_LEVELS.filter(l => l.chapter === ch.id);
+    const cleared = list.filter(l => state.records[l.id]).length;
+    const stars = list.reduce((a, l) => a + (state.records[l.id]?.stars || 0), 0);
+
+    return `
+      <div class="flex items-center justify-between mb-3">
+        <button onclick="goHome()" class="card-surface rounded-full px-3.5 py-1.5 text-sm font-bold flex items-center gap-1">‹ Home</button>
+        <div class="text-base font-extrabold">Campaign · 60 Levels</div>
+        <div class="card-surface rounded-full px-3 py-1.5 text-sm font-bold flex items-center gap-1"><span style="color:var(--gold)">★</span>${totalStars()}</div>
+      </div>
+
+      <!-- Horizontal Difficulty Chapters -->
+      <div class="flex gap-2 overflow-x-auto pb-2 mb-3">
+        ${CHAPTERS.map(c => {
+          const active = c.id === ch.id;
+          return `
+            <button onclick="selectChapter(${c.id})" class="shrink-0 rounded-full px-3.5 py-2 text-xs font-extrabold flex items-center gap-1.5 transition" style="${active ? `background:${DIFF_COLORS[c.diff]};color:#fff;` : `background:var(--card);border:1px solid var(--card-border);color:var(--ink);`}">
+              <span class="w-2 h-2 rounded-full" style="background:${active ? "#fff" : DIFF_COLORS[c.diff]}"></span>
+              Ch.${c.id} · ${c.diff}
+            </button>`;
+        }).join("")}
+      </div>
+
+      <!-- Chapter Card -->
+      <div class="card-surface rounded-2xl p-4 mb-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-lg font-extrabold">${ch.title}</h2>
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-white" style="background:${DIFF_COLORS[ch.diff]}">${ch.diff}</span>
+            </div>
+            <p class="text-xs mt-0.5" style="color:var(--muted)">${ch.sub}</p>
+          </div>
+          <div class="text-xs font-bold" style="color:var(--gold)">★ ${stars}/30 · ${cleared}/10</div>
+        </div>
+        <div class="w-full h-1.5 rounded-full mt-3 overflow-hidden" style="background:var(--card-border)">
+          <div class="h-full rounded-full transition-all" style="width:${Math.max(5, cleared * 10)}%;background:${DIFF_COLORS[ch.diff]}"></div>
+        </div>
+      </div>
+
+      <!-- Level Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 pb-6">
+        ${list.map(lv => {
+          const unlocked = isUnlocked(lv.id);
+          const rec = state.records[lv.id];
+          const colorCount = lv.tubes.reduce((s, t) => s + t.length, 0) / lv.colorSize;
+          const hasMini = lv.caps.some(c => c < lv.colorSize);
+          return `
+            <button onclick="${unlocked ? `startLevel(RAW_LEVELS[${lv.id - 1}])` : `AudioFX.invalid()`}" class="card-surface rounded-2xl p-3 text-left flex flex-col gap-1.5 transition active:scale-[0.98]" style="opacity:${unlocked ? 1 : 0.55};${rec ? `border-color:${DIFF_COLORS[lv.diff]}66` : ""}">
+              <div class="flex items-center justify-between text-xs font-extrabold">
+                <span style="color:${DIFF_COLORS[lv.diff]}">LVL ${lv.id}</span>
+                ${!unlocked ? `<span>🔒</span>` : rec ? `<span style="color:var(--gold)">${"★".repeat(rec.stars)}${"☆".repeat(3 - rec.stars)}</span>` : `<span class="text-xs" style="color:var(--muted)">Par ${lv.par}</span>`}
+              </div>
+              <div class="text-sm font-bold truncate">${lv.name}</div>
+              <div class="flex items-center gap-1.5 text-xs" style="color:var(--muted)">
+                <span>${colorCount}c</span>
+                ${lv.mystery ? `<span title="Mystery Orbs">❓</span>` : ""}
+                ${lv.colorSize >= 5 ? `<span title="5-Orb Tall Vials">↕5</span>` : ""}
+                ${hasMini ? `<span title="Mini Buffer">½</span>` : ""}
+                ${rec ? `<span class="ml-auto font-bold">${rec.bestMoves}m</span>` : ""}
+              </div>
+            </button>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderGame() {
+    const lv = state.level;
+    const total = state.tubes.length;
+    const maxCap = Math.max(...state.tubes.map(t => t.cap));
+    const rows = total <= 5 ? [Array.from({ length: total }, (_, i) => i)] : [
+      Array.from({ length: Math.ceil(total / 2) }, (_, i) => i),
+      Array.from({ length: total - Math.ceil(total / 2) }, (_, i) => Math.ceil(total / 2) + i)
+    ];
+    const maxPerRow = Math.max(...rows.map(r => r.length));
+    const vw = Math.min(window.innerWidth - 24, 720);
+    const gap = maxPerRow >= 7 ? 7 : (maxPerRow === 6 ? 10 : 16);
+    const maxTubeW = Math.floor((vw - gap * (maxPerRow - 1)) / maxPerRow);
+    const orbFromW = maxTubeW - 14;
+    const orbFromH = maxCap >= 5 ? 36 : 44;
+    const orbSize = Math.max(24, Math.min(46, orbFromW, orbFromH));
+    const tubeW = orbSize + 12;
+    const pitch = orbSize + 3;
+    const maxBodyH = maxCap * orbSize + (maxCap - 1) * 3 + 22;
+    const doneVials = state.tubes.filter(tubeComplete).length;
+    const totalColors = lv.tubes.reduce((s, t) => s + t.length, 0) / lv.colorSize;
+
+    return `
+      <!-- Top HUD -->
+      <div class="flex items-center gap-2 mb-2">
+        <button onclick="${lv.isDaily ? "goHome()" : `goLevels(${lv.chapter})`}" class="card-surface rounded-full w-10 h-10 flex items-center justify-center text-lg font-bold shrink-0">‹</button>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-base font-extrabold">${lv.isDaily ? "Daily Sort" : "Level " + lv.id}</span>
+            <span class="text-xs font-extrabold px-2 py-0.5 rounded-full text-white" style="background:${DIFF_COLORS[lv.diff]}">${lv.diff}</span>
+          </div>
+          <div class="text-xs truncate" style="color:var(--muted)">${lv.name} · ${doneVials}/${totalColors} sorted</div>
+        </div>
+        <div class="card-surface rounded-xl px-3 py-1 text-right shrink-0">
+          <div class="text-xs font-bold leading-tight" style="color:var(--muted)">Moves</div>
+          <div class="text-sm font-extrabold leading-tight">${state.moves} <span class="text-xs font-semibold" style="color:var(--muted)">/ ${lv.par}</span></div>
+        </div>
+        <button onclick="toggleSymbols()" class="card-surface rounded-full w-10 h-10 flex items-center justify-center text-base shrink-0" style="${state.symbols ? "border-color:var(--accent);color:var(--accent)" : ""}" title="Toggle Colorblind Symbols">👁</button>
+        <button onclick="openModal('settings')" class="card-surface rounded-full w-10 h-10 flex items-center justify-center text-base shrink-0" title="Settings">⚙️</button>
+      </div>
+
+      <!-- Contextual Banner / Deadlock -->
+      <div class="min-h-[34px] mb-1 flex items-center justify-center">
+        ${state.deadlocked ? `
+          <div class="w-full rounded-xl px-3.5 py-2 text-xs font-bold flex items-center gap-2" style="background:rgba(245,148,38,0.18);border:1px solid rgba(245,148,38,0.45)">
+            <span>⚠️ No legal moves left — Undo, add +Tube, or Restart.</span>
+          </div>` : state.banner ? `
+          <div class="card-surface w-full rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center gap-2">
+            <span style="color:var(--gold)">✦</span><span>${state.banner}</span>
+          </div>` : `
+          <div class="flex items-center gap-2 flex-wrap justify-center">
+            ${lv.mystery ? `<span class="card-surface rounded-full px-2.5 py-0.5 text-xs font-semibold" style="color:var(--muted)">❓ Mystery Orbs</span>` : ""}
+            ${lv.colorSize >= 5 ? `<span class="card-surface rounded-full px-2.5 py-0.5 text-xs font-semibold" style="color:var(--muted)">↕ 5-Orb Chalices</span>` : ""}
+            ${lv.caps.some(c => c < lv.colorSize) ? `<span class="card-surface rounded-full px-2.5 py-0.5 text-xs font-semibold" style="color:var(--muted)">½ Mini Buffer</span>` : ""}
+          </div>`}
+      </div>
+
+      <!-- Glass Vials Board Stage -->
+      <div class="flex-1 flex flex-col items-center justify-center gap-5 py-3">
+        ${rows.map(row => `
+          <div class="flex items-end justify-center" style="gap:${gap}px">
+            ${row.map(idx => {
+              const t = state.tubes[idx];
+              const bodyH = t.cap * orbSize + (t.cap - 1) * 3 + 22;
+              const isSel = state.selected === idx;
+              const isComp = tubeComplete(t);
+              const isValid = state.highlightValid && state.selected !== null && state.selected !== idx && canPour(state.tubes[state.selected], t);
+              const isHintSrc = state.hint && state.hint.from === idx;
+              const isHintDst = state.hint && state.hint.to === idx;
+              const liftRun = isSel ? Math.max(1, topRunOrbs(t)) : 0;
+              const isMini = t.cap < lv.colorSize;
+              const hiddenSet = state.hiddenSlots[idx];
+
+              const cls = [
+                "vial-glass",
+                isSel ? "selected" : "",
+                isValid ? "valid-target" : "",
+                (isHintSrc || isHintDst) ? "hint-glow" : "",
+                isComp ? "complete" : "",
+                state.shakingIdx === idx ? "shake" : ""
+              ].join(" ");
+
+              return `
+                <div class="vial-wrap" onclick="tapTube(${idx})">
+                  <div class="h-7 flex items-center justify-center mb-1">
+                    ${isComp ? `<span style="color:var(--gold);font-size:15px">✦</span>` :
+                      isHintSrc ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold text-white" style="background:var(--gold)">PICK</span>` :
+                      isHintDst ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-extrabold text-white" style="background:var(--gold)">DROP</span>` : ""}
+                  </div>
+                  <div style="height:${Math.max(0, maxBodyH - bodyH)}px"></div>
+                  <div class="${cls}" data-vial="${idx}" data-orb="${orbSize}" style="width:${tubeW}px;height:${bodyH}px">
+                    <div class="vial-lip"></div>
+                    ${isComp ? `<div class="vial-cork"></div>` : ""}
+                    <div class="vial-spec"></div>
+                    ${state.celebratingIdx === idx ? `<div class="seal-ring"></div>` : ""}
+                    ${t.orbs.map((orb, slot) => {
+                      const isHidden = hiddenSet && hiddenSet.has(slot);
+                      const lifted = isSel && slot >= t.orbs.length - liftRun;
+                      const baseBottom = 8 + slot * pitch;
+                      const liftBottom = bodyH + 6 - (t.orbs.length - 1 - slot) * (orbSize * 0.25);
+                      const pal = ORB_PALETTE[orb.color % ORB_PALETTE.length];
+                      return `
+                        <div class="orb ${orb.revealed ? "" : "mystery"}" style="
+                          width:${orbSize}px;height:${orbSize}px;
+                          left:${(tubeW - 4 - orbSize) / 2}px;
+                          bottom:${lifted ? liftBottom : baseBottom}px;
+                          transform:${lifted ? "scale(1.07)" : "scale(1)"};
+                          opacity:${isHidden ? 0 : 1};
+                          ${orb.revealed ? orbStyle(orb.color) : ""}
+                        ">
+                          ${!orb.revealed ? `<span class="orb-symbol text-white" style="font-size:${Math.round(orbSize * 0.5)}px">?</span>`
+                            : state.symbols ? `<span class="orb-symbol" style="color:${pal.ink};font-size:${Math.round(orbSize * 0.44)}px">${pal.sym}</span>` : ""}
+                        </div>`;
+                    }).join("")}
+                  </div>
+                  <div class="h-4 mt-1 text-[11px] font-bold" style="color:${t.bonus ? "var(--gold)" : "var(--muted)"}">
+                    ${t.bonus ? "EXTRA" : (isMini ? "MINI·" + t.cap : "")}
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>`).join("")}
+      </div>
+
+      <!-- Bottom 4-Tool Atelier Dock -->
+      <div class="w-full max-w-md mx-auto mt-2">
+        <div class="rounded-2xl px-2 py-2 grid grid-cols-4 gap-1.5 shadow-lg" style="background:var(--dock);border:1px solid var(--card-border)">
+          <button onclick="undoMove()" ${!state.undoStack.length || state.isAnimating ? "disabled" : ""} class="flex flex-col items-center py-1.5 rounded-xl transition disabled:opacity-35 hover:bg-black/5">
+            <span class="text-lg">↩️</span>
+            <span class="text-xs font-bold mt-0.5">Undo${state.undoStack.length ? ` (${state.undoStack.length})` : ""}</span>
+          </button>
+          <button onclick="requestHint()" ${state.isAnimating || state.complete ? "disabled" : ""} class="flex flex-col items-center py-1.5 rounded-xl transition disabled:opacity-35 hover:bg-black/5">
+            <span class="text-lg" style="color:var(--gold)">💡</span>
+            <span class="text-xs font-bold mt-0.5">Hint (${state.hints})</span>
+          </button>
+          <button onclick="addBonusTube()" ${state.usedBonus || state.isAnimating || state.complete ? "disabled" : ""} class="flex flex-col items-center py-1.5 rounded-xl transition disabled:opacity-35 hover:bg-black/5">
+            <span class="text-lg">🧪</span>
+            <span class="text-xs font-bold mt-0.5">${state.usedBonus ? "Used" : "+Tube"}</span>
+          </button>
+          <button onclick="startLevel(state.level)" ${state.isAnimating ? "disabled" : ""} class="flex flex-col items-center py-1.5 rounded-xl transition disabled:opacity-35 hover:bg-black/5">
+            <span class="text-lg">🔄</span>
+            <span class="text-xs font-bold mt-0.5">Restart</span>
+          </button>
+        </div>
+      </div>
+
+      ${state.complete ? renderVictoryModal() : ""}
+    `;
+  }
+
+  function renderVictoryModal() {
+    const lv = state.level;
+    const next = !lv.isDaily ? RAW_LEVELS.find(x => x.id === lv.id + 1) : null;
+    return `
+      <div class="fixed inset-0 z-40 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.45);backdrop-filter:blur(4px)">
+        <div class="w-full max-w-xs rounded-3xl p-6 text-center shadow-2xl" style="background:var(--dock);border:1.5px solid var(--gold)">
+          <div class="text-xs font-extrabold tracking-widest uppercase" style="color:var(--gold)">${lv.isDaily ? "Daily Sort Complete" : `Level ${lv.id} Cleared`}</div>
+          <div class="text-2xl font-extrabold mt-1">${lv.name}</div>
+          <div class="text-4xl tracking-widest my-3" style="color:var(--gold)">${"★".repeat(state.earnedStars)}<span class="opacity-25">${"★".repeat(3 - state.earnedStars)}</span></div>
+          <div class="grid grid-cols-2 gap-2 mb-5">
+            <div class="card-surface rounded-xl py-2">
+              <div class="text-xs font-bold" style="color:var(--muted)">Moves</div>
+              <div class="text-lg font-extrabold">${state.moves}</div>
+            </div>
+            <div class="card-surface rounded-xl py-2">
+              <div class="text-xs font-bold" style="color:var(--muted)">Par</div>
+              <div class="text-lg font-extrabold">${lv.par}</div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-2">
+            ${next ? `<button onclick="startLevel(RAW_LEVELS[${next.id - 1}])" class="w-full py-3 rounded-2xl text-white font-extrabold text-base" style="background:var(--accent)">Next · Level ${next.id} →</button>` : ""}
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="startLevel(state.level)" class="card-surface py-2.5 rounded-xl font-bold text-sm">Replay</button>
+              <button onclick="${lv.isDaily ? "goHome()" : `goLevels(${lv.chapter})`}" class="card-surface py-2.5 rounded-xl font-bold text-sm">${lv.isDaily ? "Home" : "Levels"}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderModal() {
+    if (!state.showModal) return "";
+    if (state.showModal === "themes") {
+      return `
+        <div class="fixed inset-0 z-40 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.45);backdrop-filter:blur(4px)" onclick="if(event.target===this)closeModal()">
+          <div class="w-full max-w-sm rounded-3xl p-5 shadow-2xl" style="background:var(--dock);border:1px solid var(--card-border)">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-lg font-extrabold">Studio Themes</h3>
+              <button onclick="closeModal()" class="text-sm font-bold" style="color:var(--accent)">Done</button>
+            </div>
+            <div class="flex flex-col gap-2.5">
+              ${THEMES.map(t => `
+                <button onclick="setTheme('${t.id}')" class="card-surface rounded-2xl p-3 flex items-center gap-3 text-left" style="${state.theme === t.id ? "border:2px solid var(--accent)" : ""}">
+                  <div class="w-14 h-10 rounded-xl flex items-center justify-center gap-1 shrink-0" style="background:linear-gradient(135deg,${t.sw[0]},${t.sw[1]});border:1px solid rgba(128,128,128,0.28)">
+                    <span class="w-3 h-3 rounded-full" style="background:#e84559"></span>
+                    <span class="w-3 h-3 rounded-full" style="background:#f5b824"></span>
+                    <span class="w-3 h-3 rounded-full" style="background:#2e7df2"></span>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="text-sm font-bold">${t.name}</div>
+                    <div class="text-xs" style="color:var(--muted)">${t.sub}</div>
+                  </div>
+                  ${state.theme === t.id ? `<span style="color:var(--accent)" class="font-extrabold">✓</span>` : ""}
+                </button>`).join("")}
+            </div>
+          </div>
+        </div>`;
+    }
+    return `
+      <div class="fixed inset-0 z-40 flex items-center justify-center p-4" style="background:rgba(0,0,0,0.45);backdrop-filter:blur(4px)" onclick="if(event.target===this)closeModal()">
+        <div class="w-full max-w-sm rounded-3xl p-5 shadow-2xl" style="background:var(--dock);border:1px solid var(--card-border)">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-extrabold">Settings</h3>
+            <button onclick="closeModal()" class="text-sm font-bold" style="color:var(--accent)">Done</button>
+          </div>
+          <div class="flex flex-col gap-2.5 text-sm">
+            ${toggleRow("Glass Sound Effects", state.sound, "toggleSound()")}
+            ${toggleRow("Colorblind Orb Symbols", state.symbols, "toggleSymbols()")}
+            ${toggleRow("Highlight Valid Vials", state.highlightValid, "toggleHighlight()")}
+            <div class="card-surface rounded-2xl p-3 text-xs leading-relaxed mt-1" style="color:var(--muted)">
+              <strong style="color:var(--ink)">How to Play:</strong> Sort Murano orbs so each full glass vessel holds one matching color. All 60 Easy-to-Master levels are solver-verified solvable without boosters.
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function toggleRow(label, on, fn) {
+    return `
+      <button onclick="${fn}" class="card-surface rounded-2xl px-4 py-3 flex items-center justify-between w-full">
+        <span class="font-bold">${label}</span>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold text-white" style="background:${on ? "var(--accent)" : "#888"}">${on ? "ON" : "OFF"}</span>
+      </button>`;
+  }
+
+  function render() {
+    applyThemeClass();
+    const root = document.getElementById("app");
+    let html = "";
+    if (state.screen === "title") html = renderTitle();
+    else if (state.screen === "levels") html = renderLevels();
+    else html = renderGame();
+    root.innerHTML = html + renderModal();
+  }
+
+  // Global handlers
+  window.goHome = () => { state.screen = "title"; render(); };
+  window.goLevels = (ch) => { state.chapter = ch || 1; state.screen = "levels"; render(); };
+  window.selectChapter = (ch) => { state.chapter = ch; render(); };
+  window.openModal = (m) => { state.showModal = m; render(); };
+  window.closeModal = () => { state.showModal = null; render(); };
+  window.setTheme = (id) => { state.theme = id; persist(); AudioFX.hint(); render(); };
+  window.toggleSound = () => { state.sound = !state.sound; persist(); render(); };
+  window.toggleSymbols = () => { state.symbols = !state.symbols; persist(); render(); };
+  window.toggleHighlight = () => { state.highlightValid = !state.highlightValid; persist(); render(); };
+  window.startLevel = startLevel;
+  window.makeDailyLevel = makeDailyLevel;
+  window.tapTube = tapTube;
+  window.undoMove = undoMove;
+  window.addBonusTube = addBonusTube;
+  window.requestHint = requestHint;
+  window.AudioFX = AudioFX;
+  window.RAW_LEVELS = RAW_LEVELS;
+  window.state = state;
+
+  window.addEventListener("resize", () => { if (state.screen === "game") render(); });
+  render();
+  </script>
+</body>
+</html>
